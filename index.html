@@ -192,6 +192,7 @@ input[type=date]::-webkit-datetime-edit { padding: 0; }
 .cat .foot { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 7px; }
 .cbar .over { background: var(--bar-over); }
 .iv-note { padding: 10px 4px 0; }
+.iv-hint { padding: 4px 0 12px; }
 .cat-type { margin: 4px 0 6px; }
 .cat-from { margin: 0 0 4px; }
 #catDA { margin-top: 8px; }
@@ -1051,7 +1052,7 @@ function renderHead() {
   let num = '', word = '', right = '';
   if (S.tab === 'dash') { const m = Number(d.todayLocal.slice(5, 7)); num = m; word = MONTH_NAME[m - 1].slice(0, 3); }
   else if (S.tab === 'inbox') { const l = inboxItems(); num = l.length; word = 'Inbox'; right = l.length ? `합계<b class="num">${won(sum(l))}</b>` : ''; }
-  else if (S.tab === 'inv') { const I = investData(), T = invTotals(I.items); num = I.items.length; word = 'Invest'; right = T.p ? `수익<b class="num">${pctText(T.gain, T.p)}</b>` : ''; }
+  else if (S.tab === 'inv') { const L = investItems(), T = invTotals(L); num = L.length; word = 'Invest'; right = T.p ? `수익<b class="num">${pctText(T.gain, T.p)}</b>` : ''; }
   else if (S.tab === 'assets') { const A = assetsData(); num = A.items.length; word = 'Assets'; const u = A.items.map(x => x.u).filter(Boolean).sort().pop(); right = u ? `${Number(u.slice(5, 7))}/${Number(u.slice(8))} 갱신` : ''; }
   else if (S.tab === 'set') { num = d.year; word = 'Settings'; }
   $('hNum').textContent = num; $('hWord').textContent = word;
@@ -1485,7 +1486,7 @@ async function saveAssetUI() {
   try {
     const res = await call('saveAsset', payload);
     S.data.assets = Object.assign(assetsData(), res);
-    closeSheets(); renderAssets(); renderNav(); cacheData();
+    closeSheets(); renderAssets(); renderInvest(); renderNav(); cacheData();
     toast(x.id ? '고쳤어요' : '추가했어요');
   } catch (err) { toast('저장하지 못했어요: ' + errText(err)); }
   finally { btn.disabled = false; }
@@ -1502,7 +1503,7 @@ async function deleteAssetUI() {
   try {
     const res = await call('deleteAsset', x.id);
     S.data.assets = Object.assign(assetsData(), res);
-    closeSheets(); renderAssets(); cacheData(); toast('지웠어요');
+    closeSheets(); renderAssets(); renderInvest(); cacheData(); toast('지웠어요');
   } catch (err) { toast('지우지 못했어요: ' + errText(err)); }
 }
 
@@ -1956,12 +1957,22 @@ function pctText(gain, base) {
 }
 function signedWon(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + won(Math.abs(v)); }
 const OTHER_BUCKET = '기타';
+/** INVEST에 보일 전체 목록: 투자 종목 + ASSETS의 적금(읽기 전용, '적금' 묶음으로) */
+function savingBucket(plan) { const b = plan.buckets.find(x => /적금/.test(x.name)); return b ? b.name : '적금'; }
+function investItems() {
+  const I = investData(), bucket = savingBucket(I.plan);
+  const linked = (assetsData().items || []).filter(x => x.type === '적금' && x.sv).map(x => {
+    const p = x.sv.monthly * (x.sv.matured ? x.sv.months : x.sv.paid);
+    return { id: 'asset:' + x.id, aid: x.id, linked: 'asset', bucket, name: x.name, ticker: '', qty: 0, p, v: x.a, vk: x.a, gain: x.a - p, sv: x.sv, u: x.u, owner: x.owner };
+  });
+  return (I.items || []).concat(linked);
+}
 function invBuckets(I) {
   const names = I.plan.buckets.map(b => b.name);
   const key = x => names.indexOf(x.bucket) >= 0 ? x.bucket : OTHER_BUCKET;
   const out = I.plan.buckets.map(b => ({ name: b.name, pct: b.pct, items: [] }));
   const other = { name: OTHER_BUCKET, pct: null, items: [] };
-  I.items.forEach(x => { const k = key(x); (k === OTHER_BUCKET ? other : out.find(b => b.name === k)).items.push(x); });
+  (I.all || I.items).forEach(x => { const k = key(x); (k === OTHER_BUCKET ? other : out.find(b => b.name === k)).items.push(x); });
   if (other.items.length) out.push(other);
   out.forEach(b => Object.assign(b, invTotals(b.items)));
   return out;
@@ -1977,7 +1988,7 @@ function gainLine(x) {
   return x.unknownQty ? '매입가 모름' : '';
 }
 function renderInvest() {
-  const I = investData(), items = I.items, plan = I.plan, T = invTotals(items);
+  const I0 = investData(), items = investItems(), I = Object.assign({}, I0, { all: items }), plan = I.plan, T = invTotals(items);
   $('ivBig').textContent = items.length ? won(T.v) : '—';
   fitBig($('ivBig'));
   $('ivRet').textContent = items.length ? `원금 ${won(T.p)} · ${signedWon(T.gain)} (${pctText(T.gain, T.p)})` : '';
@@ -2002,13 +2013,16 @@ function renderInvest() {
       `<span class="foot num"><span>${b.pct != null ? `정한 비율 ${b.pct}% · 지금 ${Math.round(share)}%` : `지금 ${Math.round(share)}%`}</span><span>원금 ${shortWon(b.p)}${target} · ${pctText(b.gain, b.p)}</span></span></div>`;
   }).join('') : `<div class="empty-card">투자할 원금을 정하고 미국 지수, 레버리지, 현금처럼 묶음과 비율을 나눠 두면, 종목을 넣을 때마다 비율이 맞는지 보여요.</div>`;
   $('ivBuckets').classList.toggle('rows', !!B.length);
+  const sb = B.find(b => b.name === savingBucket(plan));
+  if (sb && !sb.items.length) $('ivBuckets').insertAdjacentHTML('beforeend', `<p class="detail iv-hint">적금은 ASSETS 탭에서 종류를 '적금'으로 추가하면 여기 ${esc(sb.name)} 묶음에 저절로 들어와요.</p>`);
   const sumPct = plan.buckets.reduce((s, b) => s + b.pct, 0);
   $('ivPlanEdit').textContent = plan.buckets.length ? `비율 고치기${Math.round(sumPct) !== 100 ? ` · 합계 ${sumPct}%` : ''}` : '비율 정하기';
 
   // 종목: 묶음 순서대로
   const list = [].concat(...B.map(b => b.items.slice().sort((x, y) => y.v - x.v)));
   $('ivList').innerHTML = list.length ? list.map(x => {
-    const how = x.ticker ? [qtyText(x.qty), x.auto ? priceText(x.cur, x.price) : '시세 대기'].join(' · ') : (x.manual ? '직접 적은 평가액' : x.interest ? `이자 ${won(x.interest)}` : '예금');
+    const how = x.linked === 'asset' ? (x.sv.matured ? '만기' : `${x.sv.paid}/${x.sv.months}회 · 만기 ${x.sv.end.slice(2, 7).replace('-', '.')}`) + ' · ASSETS'
+      : x.ticker ? [qtyText(x.qty), x.auto ? priceText(x.cur, x.price) : '시세 대기'].join(' · ') : (x.manual ? '직접 적은 평가액' : x.interest ? `이자 ${won(x.interest)}` : '예금');
     return `<button class="row" data-hid="${esc(x.id)}"><span class="txt"><span class="name">${esc(x.name)}</span><span class="detail">${esc([x.bucket || OTHER_BUCKET, how].join(' · '))}</span></span>` +
       `<span class="amt num">${won(x.v)}<span class="ret">${gainLine(x)}</span></span></button>`;
   }).join('') : `<div class="empty-card">종목을 추가하고 거래를 적으세요. 주식은 날짜·주수·1주 가격만 적으면 그날 환율로 원금을 계산하고, 평가액은 시세로 바뀌어요.</div>`;
@@ -2663,7 +2677,11 @@ function bind() {
   $('ivAdd').addEventListener('click', () => openHolding(null));
   $('ivPlanEdit').addEventListener('click', () => openIvPlan(false));
   $('ivTiles').addEventListener('click', ev => { if (ev.target.closest('[data-ip]')) openIvPlan(true); });
-  $('ivList').addEventListener('click', ev => { const b = ev.target.closest('[data-hid]'); if (!b) return; const x = investData().items.find(i => i.id === b.dataset.hid); if (x) openHolding(x); });
+  $('ivList').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-hid]'); if (!b) return;
+    if (b.dataset.hid.indexOf('asset:') === 0) { const a = assetsData().items.find(i => i.id === b.dataset.hid.slice(6)); if (a) openAsset(a); return; }
+    const x = investData().items.find(i => i.id === b.dataset.hid); if (x) openHolding(x);
+  });
   $('hBucket').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.hEdit.bucket = b.dataset.v; renderHoldingForm(); });
   $('hMode').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.hEdit.mode = b.dataset.v; renderHoldingForm(); });
   $('hTicker').addEventListener('input', () => { renderHoldingForm(); });
