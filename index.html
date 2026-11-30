@@ -194,7 +194,9 @@ input[type=date]::-webkit-datetime-edit { padding: 0; }
 .iv-note { padding: 10px 4px 0; }
 .cat-type { margin: 4px 0 6px; }
 .cat-from { margin: 0 0 4px; }
-#hDate, #bDate { display: flex; align-items: center; text-align: left; min-height: 44px; line-height: 20px; -webkit-appearance: none; appearance: none; }
+#catDA { margin-top: 8px; }
+.cat-pal { margin: 12px 0 4px; }
+#hDate, #bDate, #catDate { display: flex; align-items: center; text-align: left; min-height: 44px; line-height: 20px; -webkit-appearance: none; appearance: none; }
 .bin { width: 100%; height: 44px; border: 0; border-radius: 12px; background: var(--well); padding: 0 12px; font-size: 16px; -webkit-appearance: none; appearance: none; outline: none; }
 .buy-h { display: flex; justify-content: space-between; align-items: baseline; margin-top: 18px; }
 .buy-list { margin: 2px 0 10px; }
@@ -271,7 +273,7 @@ a.row { color: inherit; text-decoration: none; -webkit-tap-highlight-color: tran
 /* INBOX */
 .ibx { background: var(--card); border-radius: 14px; padding: 14px 16px; }
 .ibx + .ibx { margin-top: 12px; }
-.ibx-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.ibx-top { cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .ibx .name { font-size: 14px; line-height: 19px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ibx .detail { display: block; margin-top: 2px; }
 .ibx .amt { font-size: 14px; white-space: nowrap; }
@@ -594,13 +596,20 @@ a.row { color: inherit; text-decoration: none; -webkit-tap-highlight-color: tran
 <div class="sheet" id="catSheet" role="dialog" aria-label="분류 고르기">
   <div class="sheet-body">
     <button class="grab" data-close><i></i></button>
-    <div class="sh"><span class="overline">Category</span><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
-    <div class="seg mini cat-type" id="catTypeSeg" hidden><button data-t="expense">지출</button><button data-t="saving">저축</button></div>
+    <div class="sh"><span class="overline" id="catTitle">Category</span><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
+    <div class="seg mini cat-type" id="catTypeSeg" hidden><button data-t="expense">지출</button><button data-t="saving">저축</button><button data-t="pal">팔림프</button></div>
     <p class="detail cat-from" id="catFrom" hidden></p>
+    <div class="two" id="catDA" hidden>
+      <label class="field"><p class="label gh">날짜</p><input id="catDate" type="date"></label>
+      <label class="field"><p class="label gh">금액</p><input id="catAmt" inputmode="numeric" class="num"></label>
+    </div>
+    <div id="catPick">
     <p class="label gh">대분류</p>
     <div class="pills" id="catGrid"></div>
     <div id="subWrap" hidden><p class="label gh">소분류</p><div class="pills" id="subChips"></div></div>
     <div id="payWrap" hidden><p class="label gh">결제수단</p><div class="pills" id="payChips"></div></div>
+    </div>
+    <p class="detail cat-pal" id="catPalNote" hidden>시트에는 쓰지 않고 팔림프에서 받을 돈 목록에 넣어요.</p>
     <label class="field"><p class="label gh" id="catMemoLabel">메모</p><textarea id="catMemo" rows="1"></textarea></label>
   </div>
   <div class="fbar"><button class="pri" id="catSave" disabled>저장</button></div>
@@ -1790,7 +1799,6 @@ function renderInbox() {
   if (!list.length) { $('inbox').innerHTML = ''; $('inboxNote').textContent = ''; return; }
   $('inboxNote').innerHTML = `<span class="orange">${list.length}</span>건 · 알림에서 온 것`;
   $('inbox').innerHTML = list.map((it, i) => {
-    const sug = it.kind === 'cancel' ? null : suggestFor(it);
     const twin = it.kind !== 'cancel' && sheetTwin(it);
     const target = it.kind === 'cancel' && cancelTarget(it);
     const detail = [SRC_LABEL[it.source] || it.source, `${Number(it.d.slice(5, 7))}/${Number(it.d.slice(8))} ${it.time || ''}`.trim(), it.via ? it.via + ' 경유' : '', it.installment && it.installment !== '일시불' ? it.installment : '', it.kind === 'income' ? '입금' : ''].filter(Boolean).map(esc).join(' · ');
@@ -1803,9 +1811,7 @@ function renderInbox() {
       if (target) acts += `<button class="pill on" data-act="uncancel">원래 기록 지우기</button>`;
       acts += `<button class="pill" data-act="ignore">넘기기</button>`;
     } else {
-      acts += sug ? `<button class="pill on" data-act="sheet">${esc([sug.c, sug.s].filter(Boolean).join(' · '))}</button>` : '';
-      acts += `<button class="pill${sug ? '' : ' on'}" data-act="pick">${sug ? '고쳐서 넣기' : '분류 고르기'}</button>`;
-      if (it.kind !== 'income') acts += `<button class="pill" data-act="pal">팔림프</button>`;
+      acts += `<button class="pill on" data-act="pick">내역 보기</button>`;
       acts += `<button class="pill ghost" data-act="ignore">넘기기</button>`;
     }
     return `<div class="ibx" data-i="${i}">
@@ -1854,9 +1860,10 @@ async function inboxAct(it, act, fields) {
       learnLocal(it.merchant, e);
       toast(`${e.c}${e.s ? ' · ' + e.s : ''} ${won(e.a)} 시트에 넣었어요`);
     } else if (act === 'pal') {
-      const res = await call('resolveInbox', it.id, 'palimpsest', { t: 'expense', d: it.d, a: it.a, p: it.p, n: (fields && fields.n) || '' }, it.merchant);
+      const f = fields || {};
+      const res = await call('resolveInbox', it.id, 'palimpsest', { t: 'expense', d: f.d || it.d, a: f.a || it.a, p: it.p, n: f.n || '' }, it.merchant);
       S.data.inbox.palimpsest.push({ id: res.id, d: res.d, a: res.a, merchant: res.merchant, p: res.p, n: res.n });
-      toast(`팔림프 목록에 넣었어요 · ${won(it.a)}`);
+      toast(`팔림프 목록에 넣었어요 · ${won(res.a)}`);
     } else if (act === 'uncancel') {
       const target = cancelTarget(it);
       await call('deleteEntry', { m: target.m, r: target.r, t: target.t }, { d: target.d, c: target.c, a: target.a, n: target.n });
@@ -2110,7 +2117,7 @@ function renderPal() {
   $('palWrap').hidden = !list.length;
   if (!list.length) { $('pal').innerHTML = ''; return; }
   $('pal').innerHTML = list.map((x, i) => `
-    <button class="row" data-pi="${i}"><span><span class="name">${esc(x.n || x.merchant || '팔림프')}</span><span class="detail">${esc([`${Number(x.d.slice(5, 7))}/${Number(x.d.slice(8))}`, x.n && x.merchant ? x.merchant : '', x.p].filter(Boolean).join(' · '))}</span></span><span class="amt num">${won(x.a)}</span></button>`).join('');
+    <button class="row" data-pi="${i}"><span><span class="name">${esc(x.n || x.merchant || '팔림프')}</span><span class="detail">${esc([`${Number(x.d.slice(5, 7))}/${Number(x.d.slice(8))}`, x.n && x.merchant && x.n !== x.merchant ? x.merchant : '', x.p].filter(Boolean).join(' · '))}</span></span><span class="amt num">${won(x.a)}</span></button>`).join('');
   $('pal')._list = list;
 }
 
@@ -2275,14 +2282,18 @@ function closeSheets() { $('backdrop').classList.remove('on'); document.querySel
 
 function catBase(ctx) { return ctx.kind === 'income' ? 'income' : 'expense'; }
 function catType() { return S.catCtx ? (S.cat && S.cat.t || catBase(S.catCtx)) : S.type; }
-function catAmount() { return S.catCtx ? S.catCtx.a : (Number(S.amount) || 0); }
+function catAmount() { return S.catCtx ? (Number($('catAmt').value.replace(/[^\d]/g, '')) || 0) : (Number(S.amount) || 0); }
+/** 인박스 알림은 언제나 이 창을 거쳐서 들어간다: 제안이 있으면 미리 골라 둔다 */
+function openInboxItem(it) { const sg = suggestFor(it); openCatSheet(it, sg && sg.c ? sg : null); }
 function openCatSheet(ctx, pre) {
   S.catCtx = ctx || null;
   S.cat = pre ? { t: pre.t, c: pre.c, s: pre.s || null, p: pre.t === 'expense' ? (pre.p || ctx.p || null) : '' }
     : { t: ctx ? catBase(ctx) : null, c: null, s: null, p: ctx ? ctx.p : null };
   $('catMemo').value = ctx ? ((pre && pre.n) || ctx.merchant || '') : S.memo;
   $('catTypeSeg').hidden = !ctx || ctx.kind === 'income';
-  $('catFrom').hidden = !ctx;
+  $('catTitle').textContent = ctx ? 'Review' : 'Category';
+  $('catFrom').hidden = !ctx; $('catDA').hidden = !ctx;
+  if (ctx) { $('catDate').value = ctx.d; $('catAmt').value = ctx.a.toLocaleString('ko-KR'); }
   if (ctx) $('catFrom').textContent = `${ctx.merchant || '(가맹점 없음)'} · ${won(ctx.a)}${ctx.p ? ' · ' + ctx.p : ''}`;
   $('catMemoLabel').textContent = ctx ? (ctx.kind === 'income' ? '메모 (입금처·내용)' : '메모 (지출처·내용)') : '메모';
   renderCatSheet();
@@ -2290,6 +2301,9 @@ function openCatSheet(ctx, pre) {
 }
 function renderCatSheet() {
   $('catTypeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === catType()));
+  const isPal = catType() === 'pal';
+  $('catPick').hidden = isPal; $('catPalNote').hidden = !isPal;
+  if (isPal) { $('catSave').disabled = !catAmount(); $('catSave').textContent = catAmount() ? `${won(catAmount())} 팔림프 목록에 넣기` : '금액을 적어 주세요'; return; }
   const cats = S.data.categories[catType()] || [];
   $('catGrid').innerHTML = cats.map((c, i) => `<button data-c="${i}" aria-pressed="${S.cat.c === c.name}">${esc(c.name)}</button>`).join('');
   const cur = cats.find(c => c.name === S.cat.c);
@@ -2302,7 +2316,7 @@ function renderCatSheet() {
   const needSub = subs.length && !/^기타/.test(S.cat.c || '');
   const ok = cur && (!needSub || S.cat.s) && (!isExp || S.cat.p);
   $('catSave').disabled = !ok;
-  $('catSave').textContent = catAmount() ? `${won(catAmount())} 저장` : '금액을 먼저 입력해 주세요';
+  $('catSave').textContent = catAmount() ? `${won(catAmount())} ${S.catCtx ? '시트에 넣기' : '저장'}` : '금액을 먼저 입력해 주세요';
   if (!catAmount()) $('catSave').disabled = true;
 }
 function defaultPay(c, s) {
@@ -2576,6 +2590,7 @@ function bind() {
     S.cat = { t: b.dataset.t, c: null, s: null, p: b.dataset.t === 'expense' ? S.catCtx.p || null : '' };
     renderCatSheet();
   });
+  $('catAmt').addEventListener('input', ev => { const n = ev.target.value.replace(/[^\d]/g, ''); ev.target.value = n ? Number(n).toLocaleString('ko-KR') : ''; renderCatSheet(); });
   $('ivTx').addEventListener('click', ev => { const b = ev.target.closest('[data-hid]'); if (!b) return; const x = investData().items.find(i => i.id === b.dataset.hid); if (x) openHolding(x); });
   $('ivTxMore').addEventListener('click', () => { S.ivTxAll = true; renderInvest(); });
   $('bAdd').addEventListener('click', addBuyUI);
@@ -2645,14 +2660,20 @@ function bind() {
   $('catSave').addEventListener('click', () => {
     closeSheets();
     const n = $('catMemo').value.trim();
-    if (S.catCtx) { const it = S.catCtx, t = catType(); S.catCtx = null; inboxAct(it, 'sheet', { t, c: S.cat.c, s: S.cat.s || '', p: t === 'expense' ? (S.cat.p || '') : '', n }); return; }
+    if (S.catCtx) {
+      const it = S.catCtx, t = catType(), d = $('catDate').value || it.d, a = catAmount(); S.catCtx = null;
+      if (t === 'pal') { inboxAct(it, 'pal', { n, d, a }); return; }
+      inboxAct(it, 'sheet', { t, d, a, c: S.cat.c, s: S.cat.s || '', p: t === 'expense' ? (S.cat.p || '') : '', n }); return;
+    }
     saveNew({ t: S.type, c: S.cat.c, s: S.cat.s || '', p: S.cat.p || '', n });
   });
   $('inbox').addEventListener('click', ev => {
+    const top = ev.target.closest('.ibx-top');
+    if (top) { const it = $('inbox')._list[Number(top.closest('.ibx').dataset.i)]; if (it && it.kind !== 'cancel') openInboxItem(it); return; }
     const b = ev.target.closest('button[data-act]'); if (!b) return;
     const it = $('inbox')._list[Number(b.closest('.ibx').dataset.i)];
     const act = b.dataset.act;
-    if (act === 'pick') { const sg = suggestFor(it); openCatSheet(it, sg && sg.c ? sg : null); return; }
+    if (act === 'pick') { openInboxItem(it); return; }
     if (act === 'sheet') { const sg = suggestFor(it); inboxAct(it, 'sheet', { t: sg.t, c: sg.c, s: sg.s || '', p: sg.p || '', n: sg.n }); return; }
     inboxAct(it, act);
   });
