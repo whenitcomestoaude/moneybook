@@ -185,6 +185,17 @@ input[type=date]::-webkit-datetime-edit { padding: 0; }
 .a-note { margin: -4px 0 12px; line-height: 16px; min-height: 16px; }
 #aSv .two, #aPlain { margin-bottom: 0; }
 .pills.quick button { font-size: 12px; padding: 6px 10px; }
+.pal-acts { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0 0 16px; }
+.pal-acts > span { display: inline-flex; align-items: center; gap: 12px; }
+.row .amt .ret { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.iv-buckets .cat + .cat { box-shadow: 0 -.5px 0 var(--line); }
+.cat .foot { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 7px; }
+.cbar .over { background: var(--bar-over); }
+.iv-note { padding: 10px 4px 0; }
+.bk-row { display: grid; grid-template-columns: minmax(0, 1fr) 88px 36px; gap: 8px; margin-bottom: 8px; }
+.bk-row input { width: 100%; height: 44px; border: 0; border-radius: 12px; background: var(--well); padding: 0 12px; font-size: 16px; -webkit-appearance: none; appearance: none; outline: none; }
+.bk-row .rm { border-radius: 12px; background: var(--well); color: var(--muted); font-size: 16px; }
+.ip-add { margin: 0 0 12px; }
 .empty-card { background: var(--card); border-radius: 14px; padding: 18px 16px; color: var(--muted); font-size: 13px; line-height: 19px; }
 a.row { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .legend { display: inline-flex; gap: 12px; }
@@ -455,19 +466,29 @@ a.row { color: inherit; text-decoration: none; -webkit-tap-highlight-color: tran
         <div class="rows" id="fixed"></div>
       </div>
     </div>
+    <div id="palWrap" hidden>
+      <div class="group-h"><span class="label">팔림프에서 받을 돈</span><span class="label num pal-total" id="palBig"></span></div>
+      <div class="rows" id="pal"></div>
+      <div class="pal-acts" id="palActs"><span class="detail">두 번 누르면 목록에서 빠져요</span><span><button class="txt-btn" id="palCopy">내역 복사</button><button class="pill on" id="palSettle">받았어요</button></span></div>
+    </div>
   </section>
 
-  <!-- PALIMPSEST -->
-  <section class="tab-page" data-tab="pal" hidden>
-    <div class="page-h"><span class="overline">Palimpsest</span><span class="detail" id="palNote"></span></div>
+  <!-- INVEST -->
+  <section class="tab-page" data-tab="inv" hidden>
+    <div class="page-h"><span class="overline">Portfolio</span><span class="detail" id="ivUpdated"></span></div>
     <div class="hero center">
-      <div class="h-label">팔림프에서 받을 돈</div>
-      <div class="big num" id="palBig">₩0</div>
+      <div class="h-label">평가액</div>
+      <div class="big num" id="ivBig">—</div>
+      <div class="amts num" id="ivRet"></div>
     </div>
-    <div class="group-h"><span class="label">대신 결제한 것</span><span class="detail">줄을 두 번 누르면 목록에서 빠져요</span></div>
-    <div class="rows" id="pal"></div>
-    <p class="label empty-note" id="palEmpty">받을 돈이 없어요</p>
-    <div class="pal-acts" id="palActs"><button class="txt-btn" id="palCopy">내역 복사</button><button class="pill on" id="palSettle">받았어요</button></div>
+    <div class="tiles plan-tiles" id="ivTiles"></div>
+
+    <div class="group-h"><span class="label">나눈 비율</span><button class="pill ghost" id="ivPlanEdit">비율 정하기</button></div>
+    <div class="rows cats iv-buckets" id="ivBuckets"></div>
+
+    <div class="group-h"><span class="label">종목</span><button class="pill ghost" id="ivAdd">+ 추가</button></div>
+    <div class="rows" id="ivList"></div>
+    <p class="detail iv-note" id="ivNote"></p>
   </section>
 
   <!-- ASSETS -->
@@ -542,7 +563,7 @@ a.row { color: inherit; text-decoration: none; -webkit-tap-highlight-color: tran
   <nav class="nav glass" id="nav" aria-label="탭">
     <button data-go="dash" aria-current="page"><svg viewBox="0 0 24 24"><path d="M6 18.5V13M12 18.5V6M18 18.5v-8"/></svg>HOME</button>
     <button data-go="inbox"><svg viewBox="0 0 24 24"><path d="M4.5 13.5 6.8 6.5h10.4l2.3 7M4.5 13.5V18h15v-4.5M4.5 13.5h4l1 2h5l1-2h4"/></svg><i class="cnt" id="cntInbox"></i>INBOX</button>
-    <button data-go="pal"><svg viewBox="0 0 24 24"><path d="M7 4.5h10v15l-2-1.3-1.7 1.3-1.3-1.3-1.3 1.3L9 18.2l-2 1.3zM9.5 9h5M9.5 12.5h5"/></svg><i class="cnt" id="cntPal"></i>CLAIMS</button>
+    <button data-go="inv"><svg viewBox="0 0 24 24"><path d="M4.5 16.5 9.5 11.5l3.5 3 6.5-7M15 7.5h4.5V12"/></svg>INVEST</button>
     <button data-go="assets"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5"/></svg>ASSETS</button>
     <button data-go="set"><svg viewBox="0 0 24 24"><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></svg>SETUP</button>
   </nav>
@@ -627,6 +648,43 @@ a.row { color: inherit; text-decoration: none; -webkit-tap-highlight-color: tran
   </div>
 </div>
 
+<div class="sheet" id="holdSheet" role="dialog" aria-label="종목">
+  <div class="sheet-body">
+    <button class="grab" data-close><i></i></button>
+    <div class="sh"><span class="overline" id="hTitle">Holding</span><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
+    <label class="field"><p class="label gh">이름</p><input id="hName" placeholder="예: S&amp;P 500 ETF, KODEX 200"></label>
+    <div class="field"><p class="label gh">묶음</p><div class="pills" id="hBucket"></div></div>
+    <label class="field"><p class="label gh">넣은 원금 (원)</p><input id="hPrincipal" inputmode="numeric" class="num" placeholder="₩0"></label>
+    <div class="field"><p class="label gh">평가액</p><div class="pills" id="hMode"><button data-v="auto">시세로 자동</button><button data-v="manual">직접 적기</button></div></div>
+    <div id="hAuto">
+      <div class="two">
+        <label class="field"><p class="label gh">티커</p><input id="hTicker" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="KRX:069500"></label>
+        <label class="field"><p class="label gh">수량</p><input id="hQty" inputmode="decimal" class="num" placeholder="0"></label>
+      </div>
+    </div>
+    <div id="hManual" hidden>
+      <label class="field"><p class="label gh">지금 평가액 (원)</p><input id="hValue" inputmode="numeric" class="num" placeholder="₩0"></label>
+    </div>
+    <p class="detail a-note" id="hNote"></p>
+  </div>
+  <div class="fbar">
+    <button class="pri" id="hSave">저장</button>
+    <div class="txt-btns"><button id="hDelete">삭제</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="ivPlanSheet" role="dialog" aria-label="투자 원금과 비율">
+  <div class="sheet-body">
+    <button class="grab" data-close><i></i></button>
+    <div class="sh"><span class="overline">Allocation</span><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
+    <label class="field"><p class="label gh">투자하기로 정한 원금</p><input id="ipTotal" inputmode="numeric" class="num" placeholder="₩0"></label>
+    <div class="field"><p class="label gh">나누기</p><div id="ipBuckets"></div></div>
+    <button class="pill ghost ip-add" id="ipAdd">+ 묶음 추가</button>
+    <p class="detail a-note" id="ipSum"></p>
+  </div>
+  <div class="fbar"><button class="pri" id="ipSave">저장</button></div>
+</div>
+
 <div class="sheet" id="planSheet" role="dialog" aria-label="투자 계획">
   <div class="sheet-body">
     <button class="grab" data-close><i></i></button>
@@ -661,7 +719,7 @@ const S = {
   pickedDate: null,
   queue: readLS(LS_QUEUE) || [],
   justAdded: [],
-  tab: ['dash', 'inbox', 'pal', 'assets', 'set'].indexOf(readLS('mb.tab')) >= 0 ? readLS('mb.tab') : 'dash',
+  tab: ['dash', 'inbox', 'inv', 'assets', 'set'].indexOf(readLS('mb.tab')) >= 0 ? readLS('mb.tab') : (readLS('mb.tab') === 'pal' ? 'inbox' : 'dash'),
   dashView: readLS('mb.dashView') === 'cal' ? 'cal' : 'cat',
   calMonth: null,
   calDay: null,
@@ -893,6 +951,7 @@ function render() {
   renderDash();
   renderEntry();
   renderPal();
+  renderInvest();
   renderCalendar();
   renderNav();
 }
@@ -903,7 +962,7 @@ function renderHead() {
   let num = '', word = '', right = '';
   if (S.tab === 'dash') { const m = Number(d.todayLocal.slice(5, 7)); num = m; word = MONTH_NAME[m - 1].slice(0, 3); }
   else if (S.tab === 'inbox') { const l = inboxItems(); num = l.length; word = 'Inbox'; right = l.length ? `합계<b class="num">${won(sum(l))}</b>` : ''; }
-  else if (S.tab === 'pal') { const l = palItems(); num = l.length; word = 'Claims'; right = l.length ? `받을 돈<b class="num">${won(sum(l))}</b>` : ''; }
+  else if (S.tab === 'inv') { const I = investData(), T = invTotals(I.items); num = I.items.length; word = 'Invest'; right = T.p ? `수익<b class="num">${pctText(T.v - T.p, T.p)}</b>` : ''; }
   else if (S.tab === 'assets') { const A = assetsData(); num = A.items.length; word = 'Assets'; const u = A.items.map(x => x.u).filter(Boolean).sort().pop(); right = u ? `${Number(u.slice(5, 7))}/${Number(u.slice(8))} 갱신` : ''; }
   else if (S.tab === 'set') { num = d.year; word = 'Settings'; }
   $('hNum').textContent = num; $('hWord').textContent = word;
@@ -913,9 +972,8 @@ function renderHead() {
 }
 function renderNav() {
   renderHead();
-  const ni = inboxItems().length, np = palItems().length;
+  const ni = inboxItems().length;
   $('cntInbox').textContent = ni || '';
-  $('cntPal').textContent = np || '';
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.go === S.tab ? 'page' : 'false'));
   document.querySelectorAll('.tab-page').forEach(p => { p.hidden = p.dataset.tab !== S.tab; });
 }
@@ -926,7 +984,7 @@ function switchTab(tab) {
   writeLS('mb.tab', tab);
   renderNav();
   window.scrollTo(0, 0);
-  showTray(tab !== 'set' && tab !== 'assets');
+  showTray(tab !== 'set' && tab !== 'assets' && tab !== 'inv');
   // 입력 트레이는 금액 한 줄로 접어 두고, 누르면 펼친다
   setTray(true);
 }
@@ -1157,6 +1215,7 @@ function savingStatus(sv, today) {
 function fmtCur(cur, v) { const d = cur === 'JPY' || cur === 'KRW' ? 0 : 2; return (CUR_SIGN[cur] || cur + ' ') + Number(v).toLocaleString('ko-KR', { maximumFractionDigits: d }); }
 /** 목록 보조 줄: 적금은 회차와 만기, 외화는 원래 금액과 환율 */
 function assetDetail(x) {
+  if (x.linked === 'invest') return esc(`${x.owner} · 투자 탭 · 원금 ${shortWon(x.p || 0)} · 수익 ${pctText(x.a - (x.p || 0), x.p || 0)}`);
   const parts = [x.owner, x.type];
   if (x.sv) parts.push(x.sv.matured ? `만기 · 예상 ${manWon(x.sv.atMaturity)}` : `${x.sv.paid}/${x.sv.months}회 · 만기 ${x.sv.end.slice(2, 7).replace('-', '.')}`);
   if (x.cur) parts.push(x.rate ? `${fmtCur(x.cur, x.amt)} @${Number(x.rate).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}` : `${fmtCur(x.cur, x.amt)} · 환율 대기`);
@@ -1797,17 +1856,173 @@ function learnLocal(merchant, e) {
 }
 
 // ── 팔림프 ──────────────────────────────────────────────────────────
+// ── 투자 ──────────────────────────────────────────────────────────
+function investData() { return (S.data && S.data.invest) || (S.data.invest = { ready: false, items: [], plan: { total: 0, buckets: [] }, log: [] }); }
+function invTotals(items) { return items.reduce((t, x) => { t.p += x.p || 0; t.v += x.v || 0; return t; }, { p: 0, v: 0 }); }
+function pctText(gain, base) {
+  if (!base) return '—';
+  const r = gain / base * 100, a = Math.abs(r);
+  return (r > 0.005 ? '+' : r < -0.005 ? '−' : '') + a.toFixed(a >= 100 ? 0 : 1) + '%';
+}
+function signedWon(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + won(Math.abs(v)); }
+const OTHER_BUCKET = '기타';
+function invBuckets(I) {
+  const names = I.plan.buckets.map(b => b.name);
+  const key = x => names.indexOf(x.bucket) >= 0 ? x.bucket : OTHER_BUCKET;
+  const out = I.plan.buckets.map(b => ({ name: b.name, pct: b.pct, items: [] }));
+  const other = { name: OTHER_BUCKET, pct: null, items: [] };
+  I.items.forEach(x => { const k = key(x); (k === OTHER_BUCKET ? other : out.find(b => b.name === k)).items.push(x); });
+  if (other.items.length) out.push(other);
+  out.forEach(b => Object.assign(b, invTotals(b.items)));
+  return out;
+}
+function renderInvest() {
+  const I = investData(), items = I.items, plan = I.plan, T = invTotals(items);
+  $('ivBig').textContent = items.length ? won(T.v) : '—';
+  fitBig($('ivBig'));
+  $('ivRet').textContent = items.length ? `원금 ${won(T.p)} · ${signedWon(T.v - T.p)} (${pctText(T.v - T.p, T.p)})` : '';
+  const last = items.map(x => x.u).filter(Boolean).sort().pop();
+  $('ivUpdated').textContent = last ? `${Number(last.slice(5, 7))}/${Number(last.slice(8))} 갱신` : '';
+
+  const left = plan.total - T.p;
+  $('ivTiles').innerHTML =
+    `<button class="tile" data-ip="total"><span class="label">정한 원금</span><span class="v num">${plan.total ? manWon(plan.total) : '—'}</span><span class="sub">${plan.total ? '눌러서 바꾸기' : '눌러서 정하기'}</span></button>` +
+    `<div class="tile"><span class="label">넣은 돈</span><span class="v num">${manWon(T.p)}</span><span class="sub num">${plan.total ? `정한 돈의 ${Math.round(T.p / plan.total * 100)}%` : '&nbsp;'}</span></div>` +
+    `<div class="tile"><span class="label">${left < 0 ? '더 넣은 돈' : '남은 돈'}</span><span class="v num">${plan.total ? manWon(Math.abs(left)) : '—'}</span><span class="sub">&nbsp;</span></div>`;
+
+  // 묶음: 막대는 지금 비중(원금 기준), 눈금은 정한 비율
+  const B = invBuckets(I);
+  $('ivBuckets').innerHTML = B.length ? B.map(b => {
+    const share = T.p ? b.p / T.p * 100 : 0;
+    const over = b.pct != null && share > b.pct + 0.5;
+    const target = b.pct != null && plan.total ? ` / ${shortWon(plan.total * b.pct / 100)}` : '';
+    return `<div class="cat"><span class="top"><span class="name">${esc(b.name)}</span><span class="amt num">${won(b.v)}</span></span>` +
+      `<span class="cbar"><i class="${over ? 'over' : 'now'}" style="width:${Math.min(100, share)}%"></i>${b.pct != null ? `<i class="tick" style="left:calc(${b.pct}% - 1px)"></i>` : ''}</span>` +
+      `<span class="foot num"><span>${b.pct != null ? `정한 비율 ${b.pct}% · 지금 ${Math.round(share)}%` : `지금 ${Math.round(share)}%`}</span><span>원금 ${shortWon(b.p)}${target} · ${pctText(b.v - b.p, b.p)}</span></span></div>`;
+  }).join('') : `<div class="empty-card">투자할 원금을 정하고 미국 지수, 국내, 채권처럼 묶음과 비율을 나눠 두면, 종목을 넣을 때마다 비율이 맞는지 보여요.</div>`;
+  $('ivBuckets').classList.toggle('rows', !!B.length);
+  const sumPct = plan.buckets.reduce((s, b) => s + b.pct, 0);
+  $('ivPlanEdit').textContent = plan.buckets.length ? `비율 고치기${Math.round(sumPct) !== 100 ? ` · 합계 ${sumPct}%` : ''}` : '비율 정하기';
+
+  // 종목: 묶음 순서대로
+  const list = [].concat(...B.map(b => b.items.slice().sort((x, y) => y.v - x.v)));
+  $('ivList').innerHTML = list.length ? list.map(x => {
+    const how = x.auto ? `${Number(x.qty).toLocaleString('ko-KR', { maximumFractionDigits: 4 })}주 · ${fmtCur(x.cur, x.price)}` : x.waiting ? '시세 대기 · 적은 평가액' : '직접 적은 평가액';
+    return `<button class="row" data-hid="${esc(x.id)}"><span class="txt"><span class="name">${esc(x.name)}</span><span class="detail">${esc([x.bucket || OTHER_BUCKET, how].join(' · '))}</span></span>` +
+      `<span class="amt num">${won(x.v)}<span class="ret">${signedWon(x.v - x.p)} · ${pctText(x.v - x.p, x.p)}</span></span></button>`;
+  }).join('') : `<div class="empty-card">산 종목을 추가하세요. 티커와 수량을 적으면 시세로 평가액이 바뀌고, 펀드처럼 시세가 없는 건 평가액을 직접 적으면 돼요.</div>`;
+  $('ivList').classList.toggle('rows', !!list.length);
+  const at = items.filter(x => x.auto && x.priceAt).map(x => x.priceAt).sort().pop();
+  $('ivNote').textContent = at ? `시세는 Google Finance 기준이고 최대 20분 늦을 수 있어요 · ${at.slice(5, 10).replace('-', '/')} ${at.slice(11)} 받음` : '';
+}
+
+function applyInvest(res) {
+  const I = investData();
+  ['items', 'plan', 'log'].forEach(k => { if (res[k]) I[k] = res[k]; });
+  I.ready = true;
+  if ('asset' in res) {
+    const A = assetsData();
+    A.items = A.items.filter(x => x.id !== '__invest');
+    if (res.asset) A.items.push(res.asset);
+  }
+}
+function openHolding(x) {
+  const I = investData();
+  S.hEdit = x ? Object.assign({}, x, { mode: x.ticker ? 'auto' : 'manual' })
+    : { id: '', name: '', bucket: (I.plan.buckets[0] || {}).name || '', ticker: '', qty: 0, p: 0, v: 0, mode: 'auto' };
+  const e = S.hEdit;
+  $('hTitle').textContent = x ? 'Edit holding' : 'New holding';
+  $('hName').value = e.name;
+  $('hPrincipal').value = e.p ? e.p.toLocaleString('ko-KR') : '';
+  $('hTicker').value = e.ticker || '';
+  $('hQty').value = e.qty ? String(e.qty) : '';
+  $('hValue').value = !e.auto && e.v ? e.v.toLocaleString('ko-KR') : '';
+  $('hDelete').hidden = !x;
+  renderHoldingForm();
+  openSheet('holdSheet');
+  if (!x) setTimeout(() => $('hName').focus(), 250);
+}
+function renderHoldingForm() {
+  const I = investData(), e = S.hEdit;
+  const names = I.plan.buckets.map(b => b.name).concat(OTHER_BUCKET);
+  if (names.indexOf(e.bucket) < 0) e.bucket = OTHER_BUCKET;
+  $('hBucket').innerHTML = pillsHtml(names, e.bucket);
+  $('hMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === e.mode));
+  $('hAuto').hidden = e.mode !== 'auto'; $('hManual').hidden = e.mode !== 'manual';
+  if (e.mode === 'auto') {
+    $('hNote').textContent = e.auto && e.ticker === $('hTicker').value.trim().toUpperCase()
+      ? `지금 시세 ${fmtCur(e.cur, e.price)} · 평가액 ${won(e.v)}`
+      : '국내는 KRX:005930, 미국은 NASDAQ:QQQ나 NYSEARCA:VOO처럼 적어요. 저장하면 Google Finance에서 시세를 받아 와요.';
+  } else $('hNote').textContent = '펀드, 연금처럼 시세가 없는 건 앱에서 본 평가액을 가끔 고쳐 적으면 돼요.';
+}
+async function saveHoldingUI() {
+  const e = S.hEdit; if (!e) return;
+  const num = id => Number(String($(id).value).replace(/[^\d.]/g, '')) || 0;
+  const payload = { id: e.id, name: $('hName').value.trim(), bucket: e.bucket === OTHER_BUCKET ? '' : e.bucket, principal: Math.round(num('hPrincipal')) };
+  if (!payload.name) { toast('이름을 적어 주세요'); return; }
+  if (e.mode === 'auto') {
+    payload.ticker = $('hTicker').value.trim().toUpperCase(); payload.qty = num('hQty');
+    if (!payload.ticker || !payload.qty) { toast('티커와 수량을 적어 주세요'); return; }
+    payload.value = e.v || payload.principal; // 시세를 못 받을 때 쓸 값
+  } else { payload.ticker = ''; payload.qty = 0; payload.value = Math.round(num('hValue')); }
+  const btn = $('hSave'); btn.disabled = true;
+  try {
+    const res = await call('saveHolding', payload);
+    applyInvest(res);
+    closeSheets(); renderInvest(); renderAssets(); renderNav(); cacheData();
+    const saved = res.items.find(i => i.id === res.savedId);
+    toast(saved && saved.waiting ? '저장했어요. 시세는 잠시 뒤 다시 열면 받아 와요' : (e.id ? '고쳤어요' : '추가했어요'));
+  } catch (err) { toast('저장하지 못했어요: ' + errText(err)); }
+  finally { btn.disabled = false; }
+}
+async function deleteHoldingUI() {
+  const e = S.hEdit; if (!e || !e.id) return;
+  const btn = $('hDelete');
+  if (!btn.dataset.armed) {
+    btn.dataset.armed = '1'; btn.textContent = '한 번 더 누르면 삭제'; btn.classList.add('warn');
+    setTimeout(() => { delete btn.dataset.armed; btn.textContent = '삭제'; btn.classList.remove('warn'); }, 3000);
+    return;
+  }
+  delete btn.dataset.armed; btn.textContent = '삭제'; btn.classList.remove('warn');
+  try {
+    applyInvest(await call('deleteHolding', e.id));
+    closeSheets(); renderInvest(); renderAssets(); renderNav(); cacheData(); toast('지웠어요');
+  } catch (err) { toast('지우지 못했어요: ' + errText(err)); }
+}
+function openIvPlan(focusTotal) {
+  const p = investData().plan;
+  S.ipEdit = { total: p.total, buckets: p.buckets.length ? p.buckets.map(b => Object.assign({}, b)) : [{ name: '', pct: 0 }] };
+  $('ipTotal').value = p.total ? p.total.toLocaleString('ko-KR') : '';
+  renderIvPlanForm();
+  openSheet('ivPlanSheet');
+  if (focusTotal) setTimeout(() => $('ipTotal').focus(), 250);
+}
+function renderIvPlanForm() {
+  $('ipBuckets').innerHTML = S.ipEdit.buckets.map((b, i) => `<div class="bk-row" data-i="${i}"><input data-k="name" value="${esc(b.name)}" placeholder="예: 미국 지수"><input data-k="pct" class="num" inputmode="decimal" value="${b.pct || ''}" placeholder="%"><button class="rm" data-rm="${i}" aria-label="빼기">×</button></div>`).join('');
+  renderIvPlanSum();
+}
+function renderIvPlanSum() {
+  const bs = S.ipEdit.buckets.filter(b => b.name.trim());
+  const sumPct = Math.round(bs.reduce((s, b) => s + (Number(b.pct) || 0), 0) * 10) / 10;
+  const total = Number($('ipTotal').value.replace(/[^\d]/g, '')) || 0;
+  const parts = bs.map(b => `${b.name.trim()} ${total ? shortWon(total * (Number(b.pct) || 0) / 100) : (Number(b.pct) || 0) + '%'}`);
+  $('ipSum').innerHTML = bs.length ? `합계 <span class="${sumPct === 100 ? '' : 'orange'}">${sumPct}%</span>${parts.length ? ' · ' + esc(parts.join(' · ')) : ''}` : '';
+}
+async function saveIvPlanUI() {
+  const p = { total: Number($('ipTotal').value.replace(/[^\d]/g, '')) || 0, buckets: S.ipEdit.buckets.map(b => ({ name: b.name.trim(), pct: Number(b.pct) || 0 })).filter(b => b.name) };
+  const I = investData(), before = I.plan;
+  I.plan = p; closeSheets(); renderInvest(); cacheData();
+  try { I.plan = await call('saveInvestPlan', p); renderInvest(); cacheData(); toast('저장했어요'); }
+  catch (err) { I.plan = before; renderInvest(); toast('저장하지 못했어요: ' + errText(err)); }
+}
+
 function palItems() { return (S.data && S.data.inbox && S.data.inbox.palimpsest || []).slice().sort((a, b) => a.d < b.d ? -1 : 1); }
 
 function renderPal() {
   const list = palItems();
   const total = list.reduce((s, x) => s + x.a, 0);
-  $('palBig').textContent = won(total);
-  fitBig($('palBig'));
-  $('palEmpty').hidden = !!list.length;
-  $('palActs').hidden = !list.length;
-  $('pal').hidden = !list.length;
-  $('palNote').innerHTML = list.length ? `<span class="orange">${list.length}</span>건` : '';
+  $('palBig').textContent = list.length ? `${list.length}건 · ${won(total)}` : '';
+  $('palWrap').hidden = !list.length;
   if (!list.length) { $('pal').innerHTML = ''; return; }
   $('pal').innerHTML = list.map((x, i) => `
     <button class="row" data-pi="${i}"><span><span class="name">${esc(x.n || x.merchant || '팔림프')}</span><span class="detail">${esc([`${Number(x.d.slice(5, 7))}/${Number(x.d.slice(8))}`, x.n && x.merchant ? x.merchant : '', x.p].filter(Boolean).join(' · '))}</span></span><span class="amt num">${won(x.a)}</span></button>`).join('');
@@ -1877,7 +2092,7 @@ function measureTray() {
 }
 /** 내려 읽는 동안에는 트레이가 비켜 주고, 올리면 돌아온다 */
 function showTray(on) {
-  $('tray').classList.toggle('away', !on || S.tab === 'set' || S.tab === 'assets');
+  $('tray').classList.toggle('away', !on || S.tab === 'set' || S.tab === 'assets' || S.tab === 'inv');
 }
 function setTray(collapsed) {
   $('tray').classList.toggle('collapsed', collapsed);
@@ -2241,7 +2456,30 @@ function bind() {
   });
   $('targets').addEventListener('keydown', ev => { if (ev.target.id === 'tInput' && ev.key === 'Enter') { ev.preventDefault(); saveTarget(S.tEdit, Number(ev.target.value.replace(/[^\d]/g, ''))); } });
   $('asAdd').addEventListener('click', () => openAsset(null));
-  $('asList').addEventListener('click', ev => { const b = ev.target.closest('[data-aid]'); if (!b) return; const x = assetsData().items.find(i => i.id === b.dataset.aid); if (x) openAsset(x); });
+  $('ivAdd').addEventListener('click', () => openHolding(null));
+  $('ivPlanEdit').addEventListener('click', () => openIvPlan(false));
+  $('ivTiles').addEventListener('click', ev => { if (ev.target.closest('[data-ip]')) openIvPlan(true); });
+  $('ivList').addEventListener('click', ev => { const b = ev.target.closest('[data-hid]'); if (!b) return; const x = investData().items.find(i => i.id === b.dataset.hid); if (x) openHolding(x); });
+  $('hBucket').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.hEdit.bucket = b.dataset.v; renderHoldingForm(); });
+  $('hMode').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.hEdit.mode = b.dataset.v; renderHoldingForm(); });
+  $('hTicker').addEventListener('input', renderHoldingForm);
+  $('hQty').addEventListener('input', ev => { ev.target.value = ev.target.value.replace(/[^\d.]/g, ''); });
+  ['hPrincipal', 'hValue', 'ipTotal'].forEach(id => $(id).addEventListener('input', ev => {
+    const n = ev.target.value.replace(/[^\d]/g, ''); ev.target.value = n ? Number(n).toLocaleString('ko-KR') : '';
+    if (id === 'ipTotal') renderIvPlanSum();
+  }));
+  $('hSave').addEventListener('click', saveHoldingUI);
+  $('hDelete').addEventListener('click', deleteHoldingUI);
+  $('ipBuckets').addEventListener('input', ev => {
+    const row = ev.target.closest('.bk-row'); if (!row) return;
+    const b = S.ipEdit.buckets[Number(row.dataset.i)], k = ev.target.dataset.k;
+    if (k === 'pct') { ev.target.value = ev.target.value.replace(/[^\d.]/g, ''); b.pct = ev.target.value; } else b.name = ev.target.value;
+    renderIvPlanSum();
+  });
+  $('ipBuckets').addEventListener('click', ev => { const b = ev.target.closest('[data-rm]'); if (!b) return; S.ipEdit.buckets.splice(Number(b.dataset.rm), 1); if (!S.ipEdit.buckets.length) S.ipEdit.buckets.push({ name: '', pct: 0 }); renderIvPlanForm(); });
+  $('ipAdd').addEventListener('click', () => { S.ipEdit.buckets.push({ name: '', pct: 0 }); renderIvPlanForm(); const ins = $('ipBuckets').querySelectorAll('input[data-k=name]'); ins[ins.length - 1].focus(); });
+  $('ipSave').addEventListener('click', saveIvPlanUI);
+  $('asList').addEventListener('click', ev => { const b = ev.target.closest('[data-aid]'); if (!b) return; if (b.dataset.aid === '__invest') { switchTab('inv'); return; } const x = assetsData().items.find(i => i.id === b.dataset.aid); if (x) openAsset(x); });
   $('aOwner').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.asEdit.owner = b.dataset.v; $('aOwner').innerHTML = pillsHtml(assetsData().owners, S.asEdit.owner); });
   $('aType').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.asEdit.type = b.dataset.v; renderAssetForm(); });
   $('aCur').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.asEdit.cur = b.dataset.v; $('aAmount').value = ''; renderAssetForm(); });
