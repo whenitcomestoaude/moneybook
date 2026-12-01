@@ -676,6 +676,7 @@ a.row { color: inherit; text-decoration: none; -webkit-tap-highlight-color: tran
         <label class="field"><p class="label gh">기간 (개월)</p><input id="svMonths" inputmode="numeric" class="num" placeholder="12"></label>
       </div>
       <div class="pills quick" id="svMonthsQ"><button data-v="6">6개월</button><button data-v="12">1년</button><button data-v="24">2년</button><button data-v="36">3년</button></div>
+      <div class="field"><p class="label gh">세금 · 정부 기여금</p><div class="pills" id="svPerk"><button data-k="tax">비과세</button><button data-b="6">기여금 6%</button><button data-b="12">기여금 12%</button></div></div>
       <p class="detail a-note" id="aSvNote"></p>
     </div>
   </div>
@@ -1298,9 +1299,10 @@ function savingStatus(sv, today) {
   const paid = Math.max(0, Math.min(months, (ty - sy) * 12 + (tm - sm) + (td >= sd ? 1 : 0)));
   const endM = sm - 1 + months, end = `${sy + Math.floor(endM / 12)}-${String(endM % 12 + 1).padStart(2, '0')}-${String(sd).padStart(2, '0')}`;
   const interest = monthly * (rate / 100) * (months * (months + 1) / 2) / 12;
-  const atMaturity = Math.round(monthly * months + interest * (1 - 0.154));
+  const taxFree = !!sv.taxFree, bonus = Number(sv.bonus) || 0, bonusTotal = Math.round(monthly * months * bonus / 100);
+  const atMaturity = Math.round(monthly * months + interest * (taxFree ? 1 : 1 - 0.154) + bonusTotal);
   const matured = today >= end;
-  return { monthly, months, rate, paid, end, matured, atMaturity, balance: matured ? atMaturity : monthly * paid };
+  return { monthly, months, rate, paid, end, matured, taxFree, bonus, bonusTotal, atMaturity, balance: matured ? atMaturity : monthly * paid };
 }
 function fmtCur(cur, v) { const d = cur === 'JPY' || cur === 'KRW' ? 0 : 2; return (CUR_SIGN[cur] || cur + ' ') + Number(v).toLocaleString('ko-KR', { maximumFractionDigits: d }); }
 /** 목록 보조 줄: 적금은 회차와 만기, 외화는 원래 금액과 환율 */
@@ -1445,6 +1447,7 @@ function openAsset(x) {
   $('svRate').value = sv.rate != null && sv.rate !== '' ? sv.rate : '';
   $('svStart').value = sv.start || S.data.todayLocal;
   $('svMonths').value = sv.months || 12;
+  e.svOpt = { taxFree: !!sv.taxFree, bonus: Number(sv.bonus) || 0 };
   $('aOwner').innerHTML = pillsHtml(A.owners, e.owner);
   $('aDelete').hidden = !x;
   renderAssetForm();
@@ -1466,12 +1469,15 @@ function renderAssetForm() {
     : '';
   if (isSv) {
     const st = savingStatus(svFromForm(), S.data.todayLocal);
-    $('aSvNote').textContent = st.monthly ? `지금까지 ${won(st.balance)} (${st.paid}/${st.months}회) · ${st.end.replace(/-/g, '.')} 만기 · 받을 돈 약 ${won(st.atMaturity)} (세후, 단리 추정)` : '';
+    const o = S.asEdit.svOpt || {};
+    $('svPerk').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'tax' ? !!o.taxFree : Number(b.dataset.b) === Number(o.bonus)));
+    $('aSvNote').textContent = st.monthly ? `지금까지 ${won(st.balance)} (${st.paid}/${st.months}회) · ${st.end.replace(/-/g, '.')} 만기 · 받을 돈 약 ${won(st.atMaturity)} (${[st.taxFree ? '비과세' : '세후', st.bonus ? `기여금 ${won(st.bonusTotal)} 포함` : ''].filter(Boolean).join(', ')}, 단리 추정)` : '';
   }
 }
 function svFromForm() {
+  const o = (S.asEdit && S.asEdit.svOpt) || {};
   return { monthly: Number($('svMonthly').value.replace(/[^\d]/g, '')) || 0, rate: Number($('svRate').value.replace(/[^\d.]/g, '')) || 0,
-    start: $('svStart').value || S.data.todayLocal, months: Number($('svMonths').value.replace(/[^\d]/g, '')) || 12 };
+    start: $('svStart').value || S.data.todayLocal, months: Number($('svMonths').value.replace(/[^\d]/g, '')) || 12, taxFree: !!o.taxFree, bonus: o.bonus || 0 };
 }
 async function saveAssetUI() {
   const x = S.asEdit; if (!x) return;
@@ -2717,6 +2723,13 @@ function bind() {
   $('aType').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.asEdit.type = b.dataset.v; renderAssetForm(); });
   $('aCur').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; S.asEdit.cur = b.dataset.v; $('aAmount').value = ''; renderAssetForm(); });
   $('svMonthsQ').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; $('svMonths').value = b.dataset.v; renderAssetForm(); });
+  $('svPerk').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b || !S.asEdit) return;
+    const o = S.asEdit.svOpt = S.asEdit.svOpt || {};
+    if (b.dataset.k === 'tax') o.taxFree = !o.taxFree;
+    else { const v = Number(b.dataset.b); o.bonus = o.bonus === v ? 0 : v; if (o.bonus) o.taxFree = true; }
+    renderAssetForm();
+  });
   ['svRate', 'svStart', 'svMonths'].forEach(id => $(id).addEventListener('input', renderAssetForm));
   $('aSave').addEventListener('click', saveAssetUI);
   $('aDelete').addEventListener('click', deleteAssetUI);
